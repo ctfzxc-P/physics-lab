@@ -1,0 +1,702 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Experiment 3d: Specific Heat Capacity Simulation</title>
+    
+    <!-- KaTeX CSS & JS Libraries for rendering LaTeX -->
+    <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/katex@0.16.8/dist/katex.min.css">
+    <script defer src="https://cdn.jsdelivr.net/npm/katex@0.16.8/dist/katex.min.js"></script>
+    <script defer src="https://cdn.jsdelivr.net/npm/katex@0.16.8/dist/contrib/auto-render.min.js"></script>
+
+    <style>
+        @import url('https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@500;700&family=Noto+Sans+TC:wght@400;500;700&display=swap');
+
+        :root {
+            --primary: #2563eb;
+            --success: #10b981;
+            --danger: #ef4444;
+            --dark: #0f172a;
+            --card-bg: #ffffff;
+            --body-bg: #f1f5f9;
+            --panel-border: #e2e8f0;
+        }
+
+        body {
+            font-family: 'Inter', 'Noto Sans TC', sans-serif;
+            background-color: var(--body-bg);
+            color: var(--dark);
+            margin: 0;
+            padding: 24px;
+            line-height: 1.5;
+        }
+
+        .container {
+            max-width: 1280px;
+            margin: 0 auto;
+        }
+
+        /* HEADER & LANG TOGGLE */
+        .top-bar {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            margin-bottom: 16px;
+            gap: 16px;
+            flex-wrap: wrap;
+        }
+
+        .lang-picker {
+            display: flex;
+            background: #ffffff;
+            padding: 4px;
+            border-radius: 10px;
+            border: 1px solid var(--panel-border);
+            box-shadow: 0 2px 4px rgba(0,0,0,0.04);
+        }
+
+        .lang-btn {
+            background: transparent;
+            border: none;
+            padding: 8px 16px;
+            font-size: 0.85rem;
+            font-weight: 600;
+            color: #64748b;
+            border-radius: 6px;
+            cursor: pointer;
+            transition: all 0.2s;
+        }
+
+        .lang-btn.active {
+            background: var(--primary);
+            color: white;
+            box-shadow: 0 2px 6px rgba(37, 99, 235, 0.3);
+        }
+
+        .header-box {
+            background: #ffffff;
+            border: 1px solid var(--panel-border);
+            border-radius: 12px;
+            padding: 20px 24px;
+            margin-bottom: 24px;
+            box-shadow: 0 2px 8px rgba(0,0,0,0.04);
+            flex: 1;
+        }
+
+        .header-box h1 {
+            margin: 0 0 8px 0;
+            font-size: 1.5rem;
+            color: #1e3a8a;
+        }
+
+        .header-box p {
+            margin: 0;
+            color: #475569;
+            font-size: 0.95rem;
+        }
+
+        .grid {
+            display: grid;
+            grid-template-columns: 1.1fr 0.9fr;
+            gap: 24px;
+            align-items: start;
+        }
+
+        @media (max-width: 1024px) { 
+            .grid { grid-template-columns: 1fr; } 
+        }
+
+        .card {
+            background: var(--card-bg);
+            padding: 24px;
+            border-radius: 16px;
+            box-shadow: 0 4px 20px -2px rgba(15, 23, 42, 0.06);
+            border: 1px solid var(--panel-border);
+        }
+
+        h2 { 
+            margin-top: 0; 
+            color: #1e3a8a; 
+            font-size: 1.25rem;
+            font-weight: 700;
+            border-bottom: 2px solid #f1f5f9; 
+            padding-bottom: 12px;
+            margin-bottom: 16px;
+        }
+
+        /* SIMULATION VIEWPORT */
+        .sim-viewport {
+            height: 300px;
+            background: #0f172a;
+            border-radius: 12px;
+            position: relative;
+            overflow: hidden;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            box-shadow: inset 0 4px 20px rgba(0,0,0,0.5);
+            border: 1px solid #1e293b;
+        }
+
+        .apparatus-svg {
+            width: 100%;
+            height: 100%;
+        }
+
+        .hud-overlay {
+            position: absolute;
+            top: 12px;
+            left: 12px;
+            right: 12px;
+            display: flex;
+            justify-content: space-between;
+            pointer-events: none;
+            z-index: 10;
+        }
+
+        .hud-tag {
+            background: rgba(15, 23, 42, 0.85);
+            border: 1px solid rgba(255, 255, 255, 0.2);
+            backdrop-filter: blur(8px);
+            padding: 6px 12px;
+            border-radius: 8px;
+            color: #f8fafc;
+            font-size: 0.8rem;
+            font-family: 'JetBrains Mono', monospace;
+        }
+
+        .hud-tag span {
+            font-weight: 700;
+            color: #38bdf8;
+        }
+
+        .action-button-group {
+            display: flex;
+            gap: 12px;
+            margin: 16px 0;
+        }
+
+        .btn-power {
+            flex: 1;
+            background: linear-gradient(135deg, #2563eb 0%, #1d4ed8 100%);
+            color: white;
+            font-size: 0.95rem;
+            border: none;
+            padding: 12px 14px;
+            font-weight: 700;
+            border-radius: 8px;
+            cursor: pointer;
+            box-shadow: 0 2px 8px rgba(37, 99, 235, 0.3);
+            transition: all 0.2s ease;
+        }
+
+        .btn-power.active {
+            background: linear-gradient(135deg, #ef4444 0%, #dc2626 100%);
+        }
+
+        .btn-reset {
+            flex: 1;
+            background-color: transparent;
+            color: #64748b;
+            border: 1px solid #cbd5e1;
+            padding: 12px 14px;
+            font-size: 0.95rem;
+            font-weight: 600;
+            border-radius: 8px;
+            cursor: pointer;
+        }
+
+        .control-group { margin-bottom: 14px; }
+        label { display: block; font-weight: 600; margin-bottom: 4px; font-size: 0.85rem; color: #475569; }
+        select, input[type="range"] { 
+            width: 100%; 
+            padding: 8px;
+            border-radius: 6px;
+            border: 1px solid #cbd5e1;
+            font-size: 0.9rem;
+            box-sizing: border-box;
+        }
+
+        /* FORMULA CARDS */
+        .equation-card {
+            background-color: #f8fafc;
+            border: 1px solid var(--panel-border);
+            border-radius: 12px;
+            padding: 16px;
+            margin-bottom: 16px;
+        }
+        .equation-title {
+            font-weight: 700;
+            color: #1e3a8a;
+            font-size: 0.95rem;
+            margin-bottom: 8px;
+            border-bottom: 1px solid #e2e8f0;
+            padding-bottom: 6px;
+        }
+        .equation-list {
+            margin: 0;
+            padding-left: 0;
+            list-style: none;
+            font-size: 0.9rem;
+            color: #334155;
+        }
+        .equation-list li { margin-bottom: 6px; }
+
+        /* GRAPH CANVAS */
+        .canvas-container {
+            background: #ffffff;
+            border: 1px solid var(--panel-border);
+            border-radius: 12px;
+            padding: 12px;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+        }
+        canvas { background: #f8fafc; border-radius: 8px; max-width: 100%; }
+
+        /* CALCULATION BOX */
+        .calc-box {
+            background: #eff6ff;
+            border-left: 4px solid var(--primary);
+            padding: 16px;
+            margin-top: 16px;
+            border-radius: 0 12px 12px 0;
+        }
+
+        .substitution-box {
+            background: #ffffff;
+            border: 1px solid #bfdbfe;
+            border-radius: 8px;
+            padding: 12px;
+            margin-top: 10px;
+            font-family: 'JetBrains Mono', monospace;
+            font-size: 0.9rem;
+            color: #1e3a8a;
+        }
+
+        /* DUAL LANG TEXT HELPER */
+        .lang-en, .lang-zh { display: none; }
+        body[data-lang="en"] .lang-en { display: inline; }
+        body[data-lang="zh"] .lang-zh { display: inline; }
+        body[data-lang="both"] .lang-en { display: inline; }
+        body[data-lang="both"] .lang-zh { display: inline; }
+        body[data-lang="both"] .lang-sep { display: inline; }
+        body:not([data-lang="both"]) .lang-sep { display: none; }
+    </style>
+</head>
+<body data-lang="both">
+
+<div class="container">
+    <div class="top-bar">
+        <div class="header-box">
+            <h1>
+                <span class="lang-en">Experiment 3d: Specific Heat Capacity</span>
+                <span class="lang-sep"> / </span>
+                <span class="lang-zh">實驗 3d：量度不同物質的比熱容量</span>
+            </h1>
+            <p>
+                <span class="lang-en">Select materials and measure the energy required to raise temperature by 10 °C.</span>
+                <span class="lang-sep"> / </span>
+                <span class="lang-zh">選擇不同材質，測量使其升溫 10 °C 所需的熱能。</span>
+            </p>
+        </div>
+
+        <!-- LANGUAGE SWITCHER BUTTONS -->
+        <div class="lang-picker">
+            <button class="lang-btn" onclick="setLanguage('en')">English</button>
+            <button class="lang-btn" onclick="setLanguage('zh')">繁體中文</button>
+            <button class="lang-btn active" onclick="setLanguage('both')">Both / 雙語</button>
+        </div>
+    </div>
+
+    <div class="grid">
+        <!-- LEFT COLUMN -->
+        <div class="card">
+            <h2>
+                <span class="lang-en">Apparatus Simulation</span>
+                <span class="lang-sep"> / </span>
+                <span class="lang-zh">實驗裝置模擬</span>
+            </h2>
+            
+            <div class="sim-viewport">
+                <div class="hud-overlay">
+                    <div class="hud-tag">
+                        <span class="lang-en">Energy (Q): </span>
+                        <span class="lang-zh">能量 (Q): </span>
+                        <span id="hudJoules">0</span> J
+                    </div>
+                    <div class="hud-tag">
+                        <span class="lang-en">Temp (T): </span>
+                        <span class="lang-zh">溫度 (T): </span>
+                        <span id="hudTemp">20.0</span> °C
+                    </div>
+                    <div class="hud-tag">&Delta;T: <span id="hudDeltaT">0.0</span> °C</div>
+                </div>
+
+                <svg class="apparatus-svg" viewBox="0 0 400 280">
+                    <path d="M 100 -10 Q 110 50 155 70" fill="none" stroke="#ef4444" stroke-width="4" stroke-dasharray="6 3"/>
+                    <path d="M 80 -10 Q 90 50 145 70" fill="none" stroke="#3b82f6" stroke-width="4" stroke-dasharray="6 3"/>
+
+                    <polygon points="90,230 310,230 270,260 50,260" fill="#e2e8f0" stroke="#cbd5e1" stroke-width="2"/>
+                    <text x="180" y="252" font-size="11" fill="#475569" text-anchor="middle" font-family="Inter">polystyrene tile / 聚苯乙烯板</text>
+
+                    <path d="M 120,230 C 100,220 100,180 115,160 C 100,140 120,110 140,110 C 150,90 190,90 200,110 C 220,90 250,100 255,120 C 275,130 275,160 260,180 C 275,200 260,230 230,230 Z" 
+                          fill="#f8fafc" opacity="0.85" stroke="#e2e8f0" stroke-width="2"/>
+
+                    <!-- Material Block Container -->
+                    <rect id="materialBlock" x="135" y="110" width="90" height="115" rx="8" fill="#94a3b8" opacity="0.85" stroke="#cbd5e1" stroke-width="2"/>
+                    <ellipse id="materialTop" cx="180" cy="110" rx="45" ry="12" fill="#cbd5e1" stroke="#e2e8f0" stroke-width="2"/>
+                    <text id="materialLabel" x="180" y="175" font-size="11" fill="#0f172a" font-weight="bold" text-anchor="middle">Aluminium (1 kg)</text>
+
+                    <rect x="148" y="105" width="16" height="85" rx="4" fill="#1e293b" opacity="0.8"/>
+                    <rect id="heaterElement" x="150" y="115" width="12" height="70" rx="2" fill="#f59e0b"/>
+
+                    <rect x="198" y="105" width="10" height="85" rx="3" fill="#1e293b" opacity="0.8"/>
+                    <rect x="200" y="30" width="6" height="160" rx="3" fill="rgba(255,255,255,0.3)" stroke="rgba(255,255,255,0.8)" stroke-width="1"/>
+                    <rect id="thermoFluid" x="201.5" y="160" width="3" height="30" fill="#ef4444" rx="1.5"/>
+                    <circle cx="203" cy="187" r="5" fill="#ef4444"/>
+                </svg>
+            </div>
+
+            <div class="action-button-group">
+                <button id="powerBtn" class="btn-power" onclick="togglePower()">
+                    ⚡ <span class="lang-en">Turn Power ON</span><span class="lang-sep"> / </span><span class="lang-zh">開啟電源</span>
+                </button>
+                <button class="btn-reset" onclick="resetLab()">
+                    🔄 <span class="lang-en">Reset</span><span class="lang-sep"> / </span><span class="lang-zh">重置實驗</span>
+                </button>
+            </div>
+
+            <!-- MATERIAL SELECTOR -->
+            <div class="control-group">
+                <label for="materialSelect">
+                    🧪 <span class="lang-en">Select Material (1.0 kg):</span>
+                    <span class="lang-zh">選擇實驗材質 (1.0 公斤)：</span>
+                </label>
+                <select id="materialSelect" onchange="changeMaterial()">
+                    <option value="aluminium">Aluminium / 鋁 (c ≈ 900 J/kg·°C)</option>
+                    <option value="iron">Iron / 鐵 (c ≈ 450 J/kg·°C)</option>
+                    <option value="copper">Copper / 銅 (c ≈ 385 J/kg·°C)</option>
+                    <option value="lead">Lead / 鉛 (c ≈ 130 J/kg·°C)</option>
+                    <option value="water">Water / 水 (c ≈ 4200 J/kg·°C)</option>
+                </select>
+            </div>
+
+            <div class="control-group">
+                <label for="powerInput">
+                    <span class="lang-en">Heater Power Output: </span>
+                    <span class="lang-zh">加熱器功率: </span>
+                    <span id="powerVal" style="color:var(--primary); font-weight:bold;">50</span> W
+                </label>
+                <input type="range" id="powerInput" min="20" max="100" step="5" value="50" oninput="updatePowerLabel()">
+            </div>
+
+            <!-- EQUATION BREAKDOWN CARD -->
+            <div class="equation-card">
+                <div class="equation-title">
+                    📋 <span class="lang-en">Heat Formula Definition</span>
+                    <span class="lang-sep"> / </span>
+                    <span class="lang-zh">熱量公式定義</span>
+                </div>
+                <div style="font-size:1.1rem; text-align:center; margin: 10px 0;">
+                    <span id="mathFormulaBase"></span>
+                </div>
+                <ul class="equation-list">
+                    <li><strong>Q:</strong> <span class="lang-en">Heat Energy supplied (J)</span><span class="lang-sep"> / </span><span class="lang-zh">吸收熱能 (焦耳)</span></li>
+                    <li><strong>m:</strong> <span class="lang-en">Mass = 1.0 kg</span><span class="lang-sep"> / </span><span class="lang-zh">質量 = 1.0 公斤</span></li>
+                    <li><strong>c:</strong> <span class="lang-en">Specific heat capacity</span><span class="lang-sep"> / </span><span class="lang-zh">比熱容量 (J/kg·°C)</span></li>
+                    <li><strong>&Delta;T:</strong> <span class="lang-en">Temperature change (°C)</span><span class="lang-sep"> / </span><span class="lang-zh">溫度變化 (°C)</span></li>
+                </ul>
+            </div>
+        </div>
+
+        <!-- RIGHT COLUMN -->
+        <div class="card">
+            <h2>
+                <span class="lang-en">Calculations & Substitution</span>
+                <span class="lang-sep"> / </span>
+                <span class="lang-zh">數據計算與代入展示</span>
+            </h2>
+            
+            <div class="canvas-container">
+                <canvas id="graphCanvas" width="480" height="230"></canvas>
+            </div>
+
+            <!-- LIVE SUBSTITUTION DEMONSTRATION -->
+            <div class="calc-box">
+                <h3 style="margin-top:0; margin-bottom:8px; font-size:1rem; color:#1e3a8a;">
+                    🧮 <span class="lang-en">Formula Substitution Demonstration</span>
+                    <span class="lang-sep"> / </span>
+                    <span class="lang-zh">公式數值代入展示</span>
+                </h3>
+                
+                <div style="font-size:0.9rem;">
+                    <strong>1. <span class="lang-en">Standard Equation:</span><span class="lang-zh">標準熱量公式：</span></strong>
+                    <div style="margin: 4px 0 10px 10px;" id="mathEq1"></div>
+
+                    <strong>2. <span class="lang-en">Rearranged for Capacity (c):</span><span class="lang-zh">移項求比熱容量 (c)：</span></strong>
+                    <div style="margin: 4px 0 10px 10px;" id="mathEq2"></div>
+
+                    <strong>3. <span class="lang-en">Substitute Measured Values:</span><span class="lang-zh">代入實測數據：</span></strong>
+                    <div class="substitution-box">
+                        <div id="mathSubstitution"></div>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+
+<script>
+    const materials = {
+        aluminium: { name: "Aluminium", nameZh: "鋁", c: 900, color: "#94a3b8", topColor: "#cbd5e1" },
+        iron: { name: "Iron", nameZh: "鐵", c: 450, color: "#64748b", topColor: "#94a3b8" },
+        copper: { name: "Copper", nameZh: "銅", c: 385, color: "#b45309", topColor: "#d97706" },
+        lead: { name: "Lead", nameZh: "鉛", c: 130, color: "#334155", topColor: "#475569" },
+        water: { name: "Water", nameZh: "水", c: 4200, color: "#38bdf8", topColor: "#7dd3fc" }
+    };
+
+    let selectedMaterial = materials.aluminium;
+    const mass = 1.0;
+    const initialTemp = 20.0;
+    
+    let joules = 0;
+    let currentTemp = 20.0;
+    let isPowerOn = false;
+    let timer = null;
+    let graphPoints = [];
+    let pulseAngle = 0;
+
+    let canvas, ctx;
+
+    window.onload = function() {
+        canvas = document.getElementById("graphCanvas");
+        ctx = canvas.getContext("2d");
+        
+        renderStaticMath();
+        updateMathSubstitution(0, 0, 0);
+        drawGraph();
+    };
+
+    function setLanguage(lang) {
+        document.body.setAttribute("data-lang", lang);
+        document.querySelectorAll('.lang-btn').forEach(btn => btn.classList.remove('active'));
+        event.target.classList.add('active');
+    }
+
+    function changeMaterial() {
+        const matKey = document.getElementById("materialSelect").value;
+        selectedMaterial = materials[matKey];
+        
+        // Update SVG appearance
+        document.getElementById("materialBlock").setAttribute("fill", selectedMaterial.color);
+        document.getElementById("materialTop").setAttribute("fill", selectedMaterial.topColor);
+        document.getElementById("materialLabel").textContent = `${selectedMaterial.name} (1 kg)`;
+
+        resetLab();
+    }
+
+    function renderStaticMath() {
+        katex.render("Q = m \\times c \\times \\Delta T", document.getElementById("mathFormulaBase"), { displayMode: true });
+        katex.render("Q = m \\cdot c \\cdot \\Delta T", document.getElementById("mathEq1"), { displayMode: false });
+        katex.render("c = \\frac{Q}{m \\times \\Delta T}", document.getElementById("mathEq2"), { displayMode: false });
+    }
+
+    function updateMathSubstitution(q, dT, cVal) {
+        const subContainer = document.getElementById("mathSubstitution");
+        const latexStr = `c_{${selectedMaterial.name.toLowerCase()}} = \\frac{${Math.round(q)}\\text{ J}}{${mass.toFixed(1)}\\text{ kg} \\times ${dT.toFixed(1)}^\\circ\\text{C}} = \\mathbf{${Math.round(cVal)}}\\text{ J/kg}\\cdot^\\circ\\text{C}`;
+        katex.render(latexStr, subContainer, { displayMode: true });
+    }
+
+    function updatePowerLabel() {
+        document.getElementById("powerVal").innerText = document.getElementById("powerInput").value;
+    }
+
+    function togglePower() {
+        const btn = document.getElementById("powerBtn");
+        const heater = document.getElementById("heaterElement");
+
+        if (!isPowerOn) {
+            isPowerOn = true;
+            btn.classList.add("active");
+            heater.setAttribute("fill", "#ef4444");
+
+            let power = parseFloat(document.getElementById("powerInput").value);
+
+            timer = setInterval(() => {
+                joules += power * 0.2;
+                let deltaT = joules / (mass * selectedMaterial.c);
+                currentTemp = initialTemp + deltaT;
+                pulseAngle = (pulseAngle + 0.2) % (Math.PI * 2);
+
+                updateUI(deltaT);
+            }, 100);
+        } else {
+            isPowerOn = false;
+            btn.classList.remove("active");
+            heater.setAttribute("fill", "#f59e0b");
+            clearInterval(timer);
+        }
+    }
+
+    function updateUI(deltaT) {
+        document.getElementById("hudJoules").innerText = Math.round(joules).toLocaleString();
+        document.getElementById("hudTemp").innerText = currentTemp.toFixed(1);
+        document.getElementById("hudDeltaT").innerText = deltaT.toFixed(1);
+
+        let calculatedC = deltaT > 0 ? (joules / (mass * deltaT)) : 0;
+        
+        updateMathSubstitution(joules, deltaT, calculatedC);
+
+        if (deltaT > 0) {
+            graphPoints.push({ x: joules, y: deltaT });
+        }
+
+        let thermoHeight = 30 + (deltaT / 15) * 100;
+        let thermoY = 190 - thermoHeight;
+        const thermoFluid = document.getElementById("thermoFluid");
+        thermoFluid.setAttribute("height", Math.min(thermoHeight, 130));
+        thermoFluid.setAttribute("y", Math.max(thermoY, 60));
+
+        drawGraph();
+    }
+
+    function resetLab() {
+        if (isPowerOn) togglePower();
+        joules = 0;
+        currentTemp = initialTemp;
+        graphPoints = [];
+
+        document.getElementById("hudJoules").innerText = "0";
+        document.getElementById("hudTemp").innerText = "20.0";
+        document.getElementById("hudDeltaT").innerText = "0.0";
+
+        updateMathSubstitution(0, 0, 0);
+
+        const thermoFluid = document.getElementById("thermoFluid");
+        thermoFluid.setAttribute("height", 30);
+        thermoFluid.setAttribute("y", 160);
+
+        drawGraph();
+    }
+
+    function drawGraph() {
+        ctx.clearRect(0, 0, canvas.width, canvas.height);
+
+        const paddingLeft = 55;
+        const paddingBottom = 35;
+        const paddingTop = 15;
+        const paddingRight = 20;
+
+        const graphWidth = canvas.width - paddingLeft - paddingRight;
+        const graphHeight = canvas.height - paddingTop - paddingBottom;
+
+        const maxEnergy = 12000;
+        const maxDeltaT = 12;
+
+        ctx.strokeStyle = "#e2e8f0";
+        ctx.lineWidth = 1;
+
+        // Y Axis Grid
+        for (let i = 0; i <= 4; i++) {
+            let yVal = (maxDeltaT / 4) * i;
+            let yPos = canvas.height - paddingBottom - (yVal / maxDeltaT) * graphHeight;
+
+            ctx.beginPath();
+            ctx.moveTo(paddingLeft, yPos);
+            ctx.lineTo(canvas.width - paddingRight, yPos);
+            ctx.stroke();
+
+            ctx.fillStyle = "#64748b";
+            ctx.font = "10px Inter";
+            ctx.textAlign = "right";
+            ctx.fillText(yVal.toFixed(1) + "°C", paddingLeft - 6, yPos + 3);
+        }
+
+        // X Axis Grid
+        for (let i = 0; i <= 4; i++) {
+            let xVal = (maxEnergy / 4) * i;
+            let xPos = paddingLeft + (xVal / maxEnergy) * graphWidth;
+
+            ctx.beginPath();
+            ctx.moveTo(xPos, paddingTop);
+            ctx.lineTo(xPos, canvas.height - paddingBottom);
+            ctx.stroke();
+
+            ctx.fillStyle = "#64748b";
+            ctx.textAlign = "center";
+            ctx.fillText((xVal / 1000).toFixed(1) + "k J", xPos, canvas.height - paddingBottom + 15);
+        }
+
+        // Axis Lines
+        ctx.strokeStyle = "#94a3b8";
+        ctx.lineWidth = 1.5;
+        ctx.beginPath();
+        ctx.moveTo(paddingLeft, paddingTop);
+        ctx.lineTo(paddingLeft, canvas.height - paddingBottom);
+        ctx.lineTo(canvas.width - paddingRight, canvas.height - paddingBottom);
+        ctx.stroke();
+
+        // Plot Trajectory Line
+        if (graphPoints.length > 0) {
+            ctx.strokeStyle = selectedMaterial.color === "#38bdf8" ? "#0284c7" : selectedMaterial.color;
+            ctx.lineWidth = 3;
+            ctx.beginPath();
+
+            for (let i = 0; i < graphPoints.length; i++) {
+                let pt = graphPoints[i];
+                let xPos = paddingLeft + (Math.min(pt.x, maxEnergy) / maxEnergy) * graphWidth;
+                let yPos = canvas.height - paddingBottom - (Math.min(pt.y, maxDeltaT) / maxDeltaT) * graphHeight;
+
+                if (i === 0) ctx.moveTo(xPos, yPos);
+                else ctx.lineTo(xPos, yPos);
+            }
+            ctx.stroke();
+
+            // DRAW CURRENT DATA POINT (PULSING HIGHLIGHT)
+            let lastPt = graphPoints[graphPoints.length - 1];
+            let currentX = paddingLeft + (Math.min(lastPt.x, maxEnergy) / maxEnergy) * graphWidth;
+            let currentY = canvas.height - paddingBottom - (Math.min(lastPt.y, maxDeltaT) / maxDeltaT) * graphHeight;
+
+            // Outer Pulsing Ring
+            let pulseRadius = 6 + Math.sin(pulseAngle) * 3;
+            ctx.beginPath();
+            ctx.arc(currentX, currentY, pulseRadius, 0, 2 * Math.PI);
+            ctx.fillStyle = "rgba(239, 68, 68, 0.35)";
+            ctx.fill();
+
+            // Inner Solid Point
+            ctx.beginPath();
+            ctx.arc(currentX, currentY, 5, 0, 2 * Math.PI);
+            ctx.fillStyle = "#ef4444";
+            ctx.fill();
+            ctx.strokeStyle = "#ffffff";
+            ctx.lineWidth = 1.5;
+            ctx.stroke();
+
+            // Current Value Label Box
+            ctx.font = "bold 10px JetBrains Mono, monospace";
+            let labelText = `(${Math.round(lastPt.x)} J, ${lastPt.y.toFixed(1)}°C)`;
+            let labelWidth = ctx.measureText(labelText).width;
+            
+            let labelX = currentX + 10;
+            let labelY = currentY - 10;
+            if (labelX + labelWidth > canvas.width - paddingRight) {
+                labelX = currentX - labelWidth - 12;
+            }
+            if (labelY < paddingTop + 10) {
+                labelY = currentY + 18;
+            }
+
+            ctx.fillStyle = "rgba(15, 23, 42, 0.85)";
+            ctx.fillRect(labelX - 4, labelY - 10, labelWidth + 8, 14);
+            ctx.fillStyle = "#ffffff";
+            ctx.textAlign = "left";
+            ctx.fillText(labelText, labelX, labelY);
+        }
+    }
+</script>
+
+</body>
+</html>

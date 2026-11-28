@@ -1,0 +1,65 @@
+{
+  "topics": [
+    { "id": "heat-and-gases", "en": "Heat and Gases", "zh": "熱和氣體" },
+    { "id": "force-and-motion", "en": "Force and Motion", "zh": "力和運動" },
+    { "id": "waves", "en": "Waves", "zh": "波動" },
+    { "id": "electricity", "en": "Electricity", "zh": "電學" },
+    { "id": "radioactivity", "en": "Radioactivity", "zh": "放射性" }
+  ],
+  "simulations": [
+    {
+      "id": "thermometer-calibration",
+      "titleEn": "Thermometer Calibration Lab",
+      "titleZh": "液體溫度計校準實驗",
+      "descriptionEn": "Submerge a liquid-in-glass thermometer in melting ice, boiling water and warm water, then use the linear graph of liquid-column length versus temperature to find the unknown warm-water temperature.",
+      "descriptionZh": "將液體溫度計分別浸入熔冰、沸水和溫水中，利用液柱長度與溫度的線性校準圖，求出溫水的未知溫度。",
+      "topic": "heat-and-gases",
+      "file": "sims/heat-and-gases/thermometer-calibration.html"
+    },
+    {
+      "id": "joule-meter-energy",
+      "titleEn": "Measuring Energy with a Joule Meter",
+      "titleZh": "利用焦耳計量度能量",
+      "descriptionEn": "Connect a digital joule meter in series with a heating appliance to measure energy transfer over time, and relate power, energy and time with P = Q/t.",
+      "descriptionZh": "將數位焦耳計串聯於加熱電路中，量度一段時間內轉移的能量，並以 P = Q/t 聯繫功率、能量和時間。",
+      "topic": "heat-and-gases",
+      "file": "sims/heat-and-gases/joule-meter-energy.html"
+    },
+    {
+      "id": "specific-heat-capacity",
+      "titleEn": "Experiment 3d: Specific Heat Capacity",
+      "titleZh": "實驗 3d：量度不同物質的比熱容量",
+      "descriptionEn": "Select a material, heat a 1.0 kg sample, and measure the energy needed to raise its temperature by 10 °C, then calculate specific heat capacity from Q = mcΔT.",
+      "descriptionZh": "選擇不同材質，量度使 1.0 公斤樣本升溫 10 °C 所需的熱能，並以 Q = mcΔT 計算比熱容量。",
+      "topic": "heat-and-gases",
+      "file": "sims/heat-and-gases/specific-heat-capacity.html"
+    },
+    {
+      "id": "calorimetry-thermal-equilibrium",
+      "titleEn": "Thermal Equilibrium & Calorimetry Lab",
+      "titleZh": "熱平衡與量熱實驗",
+      "descriptionEn": "Set the mass, material and initial temperature of a solid block and of water, drag the block into the beaker, and follow the heat-exchange calculation to the common final temperature.",
+      "descriptionZh": "設定固體塊和水的質量、物料及初溫，將固體塊拖入燒杯，跟隨熱量交換計算直至兩者達到共同最終溫度。",
+      "topic": "heat-and-gases",
+      "file": "sims/heat-and-gases/calorimetry-thermal-equilibrium.html"
+    },
+    {
+      "id": "latent-heat-of-fusion",
+      "titleEn": "Phase Transition Sandbox: Latent Heat of Fusion",
+      "titleZh": "相變沙盒：熔解潛熱",
+      "descriptionEn": "Adjust the mass and initial temperature of ice and water, drag the ice into the water bath, and watch sensible heat and latent heat of fusion appear in the energy-balance equations as the ice melts.",
+      "descriptionZh": "調整冰塊與水的質量和初溫，將冰塊拖入水浴，觀察顯熱和熔解潛熱如何代入能量守恆式，並預測最終狀態。",
+      "topic": "heat-and-gases",
+      "file": "sims/heat-and-gases/latent-heat-of-fusion.html"
+    },
+    {
+      "id": "charles-law",
+      "titleEn": "Gas Law Sandbox: Charles's Law",
+      "titleZh": "氣體定律沙盒：查理定律",
+      "descriptionEn": "At constant pressure, change the temperature of a gas and watch its volume vary in proportion, with live substitution into Charles's law (V ∝ T).",
+      "descriptionZh": "在等壓條件下改變氣體溫度，觀察體積如何成正比變化，並將數據即時代入查理定律（V ∝ T）。",
+      "topic": "heat-and-gases",
+      "file": "sims/heat-and-gases/charles-law.html"
+    }
+  ]
+}
