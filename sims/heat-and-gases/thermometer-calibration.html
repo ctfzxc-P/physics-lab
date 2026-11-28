@@ -1,0 +1,709 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+    <title>Thermometer Calibration Lab</title>
+    <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+    <style>
+        * {
+            box-sizing: border-box;
+            font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
+            user-select: none;
+            -webkit-user-select: none;
+        }
+        html, body {
+            width: 100%;
+            height: 100%;
+            height: 100svh;
+            margin: 0;
+            padding: 8px;
+            background-color: #f1f5f9;
+            overflow: hidden;
+        }
+        .app-header {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            height: 38px;
+            padding: 0 8px;
+            margin-bottom: 6px;
+        }
+        h1 {
+            font-size: 1.25rem;
+            color: #0f172a;
+            margin: 0;
+            font-weight: 800;
+        }
+        .header-controls {
+            display: flex;
+            gap: 8px;
+            align-items: center;
+        }
+        .dashboard {
+            display: grid;
+            grid-template-columns: 260px 1fr 380px;
+            gap: 8px;
+            height: calc(100svh - 54px);
+        }
+        .card {
+            background: #ffffff;
+            border-radius: 8px;
+            padding: 8px 10px;
+            box-shadow: 0 1px 3px rgba(0,0,0,0.1);
+            display: flex;
+            flex-direction: column;
+            overflow: hidden;
+        }
+        .card-title {
+            font-size: 1.05rem;
+            font-weight: 800;
+            color: #1e293b;
+            margin-bottom: 6px;
+            text-transform: uppercase;
+            letter-spacing: 0.5px;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+        }
+
+        /* --- Panel 1: Workbench --- */
+        .lab-bench {
+            position: relative;
+            flex: 1;
+            background: #cbd5e1;
+            border-bottom: 8px solid #64748b;
+            border-radius: 6px;
+            display: flex;
+            justify-content: space-around;
+            align-items: flex-end;
+            padding-bottom: 4px;
+        }
+        .beaker {
+            width: 70px;
+            height: 100px;
+            border: 3px solid #475569;
+            border-top: none;
+            border-radius: 0 0 8px 8px;
+            position: relative;
+            background: rgba(255, 255, 255, 0.7);
+            display: flex;
+            flex-direction: column;
+            justify-content: flex-end;
+            text-align: center;
+        }
+        .beaker-label {
+            position: absolute;
+            top: -26px;
+            width: 100%;
+            font-weight: 800;
+            font-size: 0.75rem;
+            color: #0f172a;
+            line-height: 1.1;
+        }
+        .water { width: 100%; }
+        .water.ice { height: 75px; background: rgba(147, 197, 253, 0.85); }
+        .water.warm { height: 75px; background: rgba(253, 230, 138, 0.85); }
+        .water.boiling { height: 75px; background: rgba(252, 165, 165, 0.85); }
+
+        .ice-cubes { position: absolute; bottom: 10px; left: 8px; font-size: 12px; }
+        .steam { position: absolute; top: 4px; left: 18px; font-size: 11px; opacity: 0.6; animation: float 1.2s infinite alternate; }
+        @keyframes float { 0% { transform: translateY(0); } 100% { transform: translateY(-6px); } }
+
+        /* Draggable Thermometer */
+        .thermometer-wrapper {
+            position: absolute;
+            top: 10px;
+            left: 10px;
+            width: 34px;
+            height: 140px;
+            cursor: grab;
+            z-index: 100;
+            touch-action: none;
+        }
+        .thermometer-body {
+            position: absolute;
+            width: 12px;
+            height: 125px;
+            background: rgba(255, 255, 255, 0.95);
+            border: 2px solid #1e293b;
+            border-radius: 6px;
+            left: 10px;
+        }
+        .bulb {
+            position: absolute;
+            bottom: 0px;
+            left: 5px;
+            width: 22px;
+            height: 22px;
+            background: #ef4444;
+            border-radius: 50%;
+            border: 2px solid #1e293b;
+        }
+        .mercury-column {
+            position: absolute;
+            bottom: 10px;
+            left: 14px;
+            width: 4px;
+            height: 25px;
+            background: #ef4444;
+            border-radius: 2px 2px 0 0;
+            transition: height 0.4s ease-out;
+        }
+
+        .status-box {
+            margin-top: 6px;
+            background: #f8fafc;
+            border: 1px solid #cbd5e1;
+            padding: 6px 8px;
+            border-radius: 6px;
+            font-size: 0.85rem;
+            line-height: 1.3;
+            color: #0f172a;
+        }
+
+        /* --- Panel 2: Chart --- */
+        .chart-container {
+            position: relative;
+            flex: 1;
+            width: 100%;
+            height: 100%;
+        }
+
+        /* --- Panel 3: Calculation Steps (ENLARGED TEXT & MATH) --- */
+        .step-item {
+            background: #f8fafc;
+            border-left: 5px solid #2563eb;
+            padding: 6px 10px;
+            margin-bottom: 6px;
+            border-radius: 0 6px 6px 0;
+            font-size: 0.95rem; /* Increased size */
+            line-height: 1.35;
+            color: #0f172a;
+        }
+        .step-title {
+            font-weight: 800;
+            font-size: 1.05rem; /* Increased size */
+            color: #0f172a;
+            margin-bottom: 4px;
+        }
+        
+        /* Math Fraction Renderer - Enlarged */
+        .frac-box {
+            display: inline-flex;
+            align-items: center;
+            font-family: "Times New Roman", Times, serif;
+            font-size: 1.25rem; /* Increased size */
+            font-weight: bold;
+            margin: 2px 0;
+        }
+        .frac {
+            display: inline-flex;
+            flex-direction: column;
+            vertical-align: middle;
+            text-align: center;
+            padding: 0 4px;
+        }
+        .frac .top {
+            border-bottom: 2px solid #0f172a;
+            padding-bottom: 2px;
+        }
+        .frac .bottom {
+            padding-top: 2px;
+        }
+
+        .formula-card {
+            background: #eff6ff;
+            border: 1.5px solid #bfdbfe;
+            padding: 6px;
+            margin: 4px 0;
+            border-radius: 6px;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            color: #1e40af;
+        }
+        
+        .input-row {
+            display: flex;
+            align-items: center;
+            gap: 8px;
+            margin-top: 6px;
+        }
+        input[type="number"] {
+            width: 95px;
+            padding: 6px 8px;
+            border: 2px solid #cbd5e1;
+            border-radius: 6px;
+            font-size: 1.05rem; /* Increased size */
+            font-weight: bold;
+        }
+        .btn {
+            background: #2563eb;
+            color: white;
+            border: none;
+            padding: 6px 16px;
+            border-radius: 6px;
+            cursor: pointer;
+            font-weight: 800;
+            font-size: 0.95rem; /* Increased size */
+        }
+        .btn:active { opacity: 0.8; }
+        .btn-lang {
+            background: #0f172a;
+            padding: 4px 10px;
+            font-size: 0.8rem;
+        }
+        .btn-reset {
+            background: #dc2626;
+            padding: 4px 10px;
+            font-size: 0.8rem;
+        }
+
+        #feedback {
+            font-size: 0.95rem;
+            font-weight: 800;
+            margin-top: 4px;
+        }
+    </style>
+</head>
+<body>
+
+    <div class="app-header">
+        <h1 id="txt-title">Thermometer Calibration Lab</h1>
+        <div class="header-controls">
+            <button class="btn btn-lang" onclick="toggleLanguage()" id="btn-lang">繁體中文</button>
+            <button class="btn btn-reset" onclick="resetExperiment()" id="btn-reset">Reset Graph</button>
+        </div>
+    </div>
+
+    <div class="dashboard">
+        <!-- Panel 1: Workbench -->
+        <div class="card">
+            <div class="card-title" id="txt-panel1">1. Submerge Thermometer</div>
+            <div class="lab-bench" id="bench">
+                <!-- Draggable Thermometer -->
+                <div class="thermometer-wrapper" id="thermometer">
+                    <div class="thermometer-body"></div>
+                    <div class="mercury-column" id="mercury"></div>
+                    <div class="bulb"></div>
+                </div>
+
+                <!-- Ice Water -->
+                <div class="beaker" id="beaker-ice" data-temp="0" data-length="5.0" data-name="Ice (0 °C)">
+                    <div class="beaker-label" id="lbl-ice">Melting Ice<br>(0 °C)</div>
+                    <div class="ice-cubes">🧊</div>
+                    <div class="water ice"></div>
+                </div>
+
+                <!-- Warm Water -->
+                <div class="beaker" id="beaker-warm" data-temp="40" data-length="13.0" data-name="Warm (? °C)">
+                    <div class="beaker-label" id="lbl-warm">Warm Water<br>(? °C)</div>
+                    <div class="water warm"></div>
+                </div>
+
+                <!-- Boiling Water -->
+                <div class="beaker" id="beaker-boiling" data-temp="100" data-length="25.0" data-name="Boiling (100 °C)">
+                    <div class="beaker-label" id="lbl-boiling">Boiling Water<br>(100 °C)</div>
+                    <div class="steam">💨</div>
+                    <div class="water boiling"></div>
+                </div>
+            </div>
+
+            <div class="status-box">
+                <b id="txt-lbl-status">Status:</b> <span id="status-text">In Air</span><br>
+                <b id="txt-lbl-length">Length (<i>L</i>):</b> <b id="length-readout" style="color:#2563eb; font-size:1.05rem;">-- cm</b>
+            </div>
+        </div>
+
+        <!-- Panel 2: Live Graph -->
+        <div class="card">
+            <div class="card-title" id="txt-panel2">2. Live Graph (<i>L</i> vs <i>T</i>)</div>
+            <div class="chart-container">
+                <canvas id="liveChart"></canvas>
+            </div>
+        </div>
+
+        <!-- Panel 3: Step-by-Step Calculation (ENLARGED) -->
+        <div class="card">
+            <div class="card-title" id="txt-panel3">3. Step-by-Step Calculation</div>
+            
+            <!-- Step 1 -->
+            <div class="step-item">
+                <div class="step-title" id="txt-step1-title">Step 1: Recorded Lengths</div>
+                • <span id="txt-ice-point">Ice Point (0 °C)</span>: <i>L</i><sub>0</sub> = <b id="val-l0" style="font-size:1.1rem;">--</b> cm<br>
+                • <span id="txt-steam-point">Steam Point (100 °C)</span>: <i>L</i><sub>100</sub> = <b id="val-l100" style="font-size:1.1rem;">--</b> cm<br>
+                • <span id="txt-warm-point">Warm Water</span>: <i>L</i><sub><i>T</i></sub> = <b id="val-lt" style="font-size:1.1rem;">--</b> cm
+            </div>
+
+            <!-- Step 2 -->
+            <div class="step-item">
+                <div class="step-title" id="txt-step2-title">Step 2: Proportional Formula</div>
+                <div class="formula-card">
+                    <div class="frac-box">
+                        <div class="frac"><span class="top"><i>L</i><sub><i>T</i></sub> - <i>L</i><sub>0</sub></span><span class="bottom"><i>L</i><sub>100</sub> - <i>L</i><sub>0</sub></span></div>
+                        <span>&nbsp;=&nbsp;</span>
+                        <div class="frac"><span class="top"><i>T</i> - 0</span><span class="bottom">100 - 0</span></div>
+                    </div>
+                </div>
+                <div id="substitution-display" style="text-align: center; margin-top:2px;">
+                    Submerge thermometer in all 3 beakers.
+                </div>
+            </div>
+
+            <!-- Step 3 -->
+            <div class="step-item" style="margin-bottom:0;">
+                <div class="step-title" id="txt-step3-title">Step 3: Solve for Unknown Temperature (T)</div>
+                <div id="algebra-display" style="font-family:'Times New Roman', serif; margin:2px 0;">
+                    <i>T</i> = [ (<i>L</i><sub><i>T</i></sub> - <i>L</i><sub>0</sub>) / (<i>L</i><sub>100</sub> - <i>L</i><sub>0</sub>) ] × 100
+                </div>
+                <div class="input-row">
+                    <label style="font-weight:800; font-size:1.1rem;"><i>T</i> = </label>
+                    <input type="number" id="user-input" placeholder="e.g. 40" step="0.1">
+                    <label style="font-weight:800; font-size:1.1rem;">°C</label>
+                    <button class="btn" onclick="verifyAnswer()" id="btn-check">Check</button>
+                </div>
+                <div id="feedback"></div>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        let currentLang = 'en';
+        let recordedData = { ice: null, boiling: null, warm: null };
+        const initialThermTop = 10;
+        const initialThermLeft = 10;
+
+        const i18n = {
+            en: {
+                title: "Thermometer Calibration Lab",
+                btnLang: "繁體中文",
+                btnReset: "Reset Graph",
+                panel1: "1. Submerge Thermometer",
+                panel2: "2. Live Graph (L vs T)",
+                panel3: "3. Step-by-Step Calculation",
+                lblIce: "Melting Ice<br>(0 °C)",
+                lblWarm: "Warm Water<br>(? °C)",
+                lblBoiling: "Boiling Water<br>(100 °C)",
+                statusLbl: "Status:",
+                lengthLbl: "Length (L):",
+                inAir: "In Air (Not submerged)",
+                step1Title: "Step 1: Recorded Lengths",
+                icePoint: "Ice Point (0 °C)",
+                steamPoint: "Steam Point (100 °C)",
+                warmPoint: "Warm Water",
+                step2Title: "Step 2: Proportional Formula",
+                subPrompt: "Submerge thermometer in all 3 beakers.",
+                step3Title: "Step 3: Solve for Unknown Temperature (T)",
+                btnCheck: "Check",
+                chartFixed: "Fixed Points",
+                chartLine: "Linear Line",
+                chartWarm: "Warm Water",
+                chartX: "Temperature T (°C)",
+                chartY: "Length L (cm)",
+                msgEmpty: "Enter a numerical value.",
+                msgCorrect: "Correct! T = 40 °C",
+                msgIncorrect: "Incorrect! T = [(13.0 - 5.0) / (25.0 - 5.0)] × 100 = 40 °C"
+            },
+            zh: {
+                title: "液體溫度計校準實驗",
+                btnLang: "English",
+                btnReset: "重置圖表",
+                panel1: "1. 放入溫度計",
+                panel2: "2. 實時校準圖 (L 對 T)",
+                panel3: "3. 逐步計算未知溫度 T",
+                lblIce: "熔冰中<br>(0 °C)",
+                lblWarm: "溫水中<br>(? °C)",
+                lblBoiling: "沸水中<br>(100 °C)",
+                statusLbl: "狀態：",
+                lengthLbl: "液柱長度 (L)：",
+                inAir: "處於空氣中 (未浸入)",
+                step1Title: "第一步：記錄液柱長度",
+                icePoint: "低定點 (0 °C)",
+                steamPoint: "高定點 (100 °C)",
+                warmPoint: "溫水",
+                step2Title: "第二步：按比例列出公式",
+                subPrompt: "請將溫度計分別放入三個燒杯中。",
+                step3Title: "第三步：求解未知溫度 T",
+                btnCheck: "核對",
+                chartFixed: "固定點",
+                chartLine: "線性校準線",
+                chartWarm: "溫水讀數",
+                chartX: "溫度 T (°C)",
+                chartY: "液柱長度 L (cm)",
+                msgEmpty: "請輸入有效的數字。",
+                msgCorrect: "正確！溫水的溫度是 40 °C。",
+                msgIncorrect: "不正確！ T = [(13.0 - 5.0) / (25.0 - 5.0)] × 100 = 40 °C"
+            }
+        };
+
+        // Initialize Chart.js
+        const ctx = document.getElementById('liveChart').getContext('2d');
+        const liveChart = new Chart(ctx, {
+            type: 'scatter',
+            data: {
+                datasets: [
+                    {
+                        label: i18n.en.chartFixed,
+                        data: [],
+                        backgroundColor: '#ef4444',
+                        pointRadius: 7
+                    },
+                    {
+                        label: i18n.en.chartLine,
+                        data: [],
+                        type: 'line',
+                        borderColor: '#2563eb',
+                        borderDash: [4, 4],
+                        fill: false,
+                        showLine: true
+                    },
+                    {
+                        label: i18n.en.chartWarm,
+                        data: [],
+                        backgroundColor: '#f59e0b',
+                        pointRadius: 8,
+                        pointStyle: 'triangle'
+                    }
+                ]
+            },
+            options: {
+                responsive: true,
+                maintainAspectRatio: false,
+                plugins: {
+                    legend: { labels: { boxWidth: 12, font: { size: 10, weight: 'bold' } } }
+                },
+                scales: {
+                    x: {
+                        type: 'linear',
+                        position: 'bottom',
+                        title: { display: true, text: i18n.en.chartX, font: { size: 11, weight: 'bold' } },
+                        min: 0,
+                        max: 110,
+                        ticks: { font: { size: 10, weight: 'bold' } }
+                    },
+                    y: {
+                        title: { display: true, text: i18n.en.chartY, font: { size: 11, weight: 'bold' } },
+                        min: 0,
+                        max: 30,
+                        ticks: { font: { size: 10, weight: 'bold' } }
+                    }
+                }
+            }
+        });
+
+        // Touch & Drag Handling for iPad
+        const thermometer = document.getElementById('thermometer');
+        const mercury = document.getElementById('mercury');
+        const statusText = document.getElementById('status-text');
+        const lengthReadout = document.getElementById('length-readout');
+
+        let isDragging = false;
+        let startX, startY, initialLeft, initialTop;
+
+        thermometer.addEventListener('pointerdown', (e) => {
+            isDragging = true;
+            thermometer.setPointerCapture(e.pointerId);
+            startX = e.clientX;
+            startY = e.clientY;
+            initialLeft = thermometer.offsetLeft;
+            initialTop = thermometer.offsetTop;
+        });
+
+        thermometer.addEventListener('pointermove', (e) => {
+            if (!isDragging) return;
+            const dx = e.clientX - startX;
+            const dy = e.clientY - startY;
+            thermometer.style.left = `${initialLeft + dx}px`;
+            thermometer.style.top = `${initialTop + dy}px`;
+
+            checkOverlap();
+        });
+
+        thermometer.addEventListener('pointerup', () => { isDragging = false; });
+
+        function checkOverlap() {
+            const thermRect = thermometer.getBoundingClientRect();
+            const bulbBottom = {
+                x: thermRect.left + thermRect.width / 2,
+                y: thermRect.bottom - 8
+            };
+
+            const beakers = [
+                { id: 'ice', elem: document.getElementById('beaker-ice') },
+                { id: 'warm', elem: document.getElementById('beaker-warm') },
+                { id: 'boiling', elem: document.getElementById('beaker-boiling') }
+            ];
+
+            let insideBeaker = null;
+
+            beakers.forEach(b => {
+                const rect = b.elem.getBoundingClientRect();
+                if (
+                    bulbBottom.x >= rect.left &&
+                    bulbBottom.x <= rect.right &&
+                    bulbBottom.y >= rect.top + 20 &&
+                    bulbBottom.y <= rect.bottom
+                ) {
+                    insideBeaker = b;
+                }
+            });
+
+            if (insideBeaker) {
+                const elem = insideBeaker.elem;
+                const temp = parseFloat(elem.dataset.temp);
+                const length = parseFloat(elem.dataset.length);
+                const name = currentLang === 'en' ? elem.dataset.name : (
+                    insideBeaker.id === 'ice' ? '熔冰 (0 °C)' : (insideBeaker.id === 'boiling' ? '沸水 (100 °C)' : '溫水 (? °C)')
+                );
+
+                updateThermometerVisual(length);
+                statusText.innerText = name;
+                lengthReadout.innerText = `${length.toFixed(1)} cm`;
+
+                recordAndPlot(insideBeaker.id, temp, length);
+            } else {
+                updateThermometerVisual(8.0);
+                statusText.innerText = i18n[currentLang].inAir;
+                lengthReadout.innerText = '-- cm';
+            }
+        }
+
+        function updateThermometerVisual(length) {
+            let pixelHeight = 18 + ((length - 5) / 20) * 90;
+            mercury.style.height = `${pixelHeight}px`;
+        }
+
+        function recordAndPlot(type, temp, length) {
+            recordedData[type] = { x: temp, y: length };
+
+            if (type === 'ice') document.getElementById('val-l0').innerText = length.toFixed(1);
+            if (type === 'boiling') document.getElementById('val-l100').innerText = length.toFixed(1);
+            if (type === 'warm') document.getElementById('val-lt').innerText = length.toFixed(1);
+
+            let fixedPoints = [];
+            if (recordedData.ice) fixedPoints.push(recordedData.ice);
+            if (recordedData.boiling) fixedPoints.push(recordedData.boiling);
+            liveChart.data.datasets[0].data = fixedPoints;
+
+            if (recordedData.ice && recordedData.boiling) {
+                const l0 = recordedData.ice.y;
+                const l100 = recordedData.boiling.y;
+
+                liveChart.data.datasets[1].data = [
+                    { x: 0, y: l0 },
+                    { x: 100, y: l100 }
+                ];
+            }
+
+            if (recordedData.warm) {
+                liveChart.data.datasets[2].data = [recordedData.warm];
+            }
+
+            updateMathStepsHTML();
+            liveChart.update();
+        }
+
+        function updateMathStepsHTML() {
+            const displayStep2 = document.getElementById('substitution-display');
+            const displayStep3 = document.getElementById('algebra-display');
+
+            if (recordedData.ice && recordedData.boiling && recordedData.warm) {
+                const l0 = recordedData.ice.y;
+                const l100 = recordedData.boiling.y;
+                const lt = recordedData.warm.y;
+
+                displayStep2.innerHTML = `
+                    <div class="frac-box">
+                        <div class="frac"><span class="top">${lt.toFixed(1)} - ${l0.toFixed(1)}</span><span class="bottom">${l100.toFixed(1)} - ${l0.toFixed(1)}</span></div>
+                        <span>&nbsp;=&nbsp;</span>
+                        <div class="frac"><span class="top">T</span><span class="bottom">100</span></div>
+                    </div>
+                `;
+
+                displayStep3.innerHTML = `
+                    <div style="margin-bottom:4px;"><b>1.</b> <span class="frac-box"><div class="frac"><span class="top">${(lt - l0).toFixed(1)}</span><span class="bottom">${(l100 - l0).toFixed(1)}</span></div><span>&nbsp;=&nbsp;</span><div class="frac"><span class="top">T</span><span class="bottom">100</span></div></span></div>
+                    <div style="font-size:1.1rem; font-weight:bold;"><b>2.</b> <i>T</i> = [ ${(lt - l0).toFixed(1)} / ${(l100 - l0).toFixed(1)} ] × 100 = <span style="color:#2563eb;">40 °C</span></div>
+                `;
+            } else {
+                displayStep2.innerText = i18n[currentLang].subPrompt;
+                displayStep3.innerHTML = `<i>T</i> = [ (<i>L</i><sub><i>T</i></sub> - <i>L</i><sub>0</sub>) / (<i>L</i><sub>100</sub> - <i>L</i><sub>0</sub>) ] × 100`;
+            }
+        }
+
+        function verifyAnswer() {
+            const val = parseFloat(document.getElementById('user-input').value);
+            const feedback = document.getElementById('feedback');
+
+            if (isNaN(val)) {
+                feedback.style.color = '#dc2626';
+                feedback.innerText = i18n[currentLang].msgEmpty;
+                return;
+            }
+
+            if (Math.abs(val - 40) < 0.5) {
+                feedback.style.color = '#16a34a';
+                feedback.innerText = i18n[currentLang].msgCorrect;
+            } else {
+                feedback.style.color = '#dc2626';
+                feedback.innerText = i18n[currentLang].msgIncorrect;
+            }
+        }
+
+        function toggleLanguage() {
+            currentLang = currentLang === 'en' ? 'zh' : 'en';
+            const lang = i18n[currentLang];
+
+            document.getElementById('txt-title').innerText = lang.title;
+            document.getElementById('btn-lang').innerText = lang.btnLang;
+            document.getElementById('btn-reset').innerText = lang.btnReset;
+            document.getElementById('txt-panel1').innerText = lang.panel1;
+            document.getElementById('txt-panel2').innerText = lang.panel2;
+            document.getElementById('txt-panel3').innerText = lang.panel3;
+            document.getElementById('lbl-ice').innerHTML = lang.lblIce;
+            document.getElementById('lbl-warm').innerHTML = lang.lblWarm;
+            document.getElementById('lbl-boiling').innerHTML = lang.lblBoiling;
+            document.getElementById('txt-lbl-status').innerText = lang.statusLbl;
+            document.getElementById('txt-lbl-length').innerText = lang.lengthLbl;
+            document.getElementById('txt-step1-title').innerText = lang.step1Title;
+            document.getElementById('txt-ice-point').innerText = lang.icePoint;
+            document.getElementById('txt-steam-point').innerText = lang.steamPoint;
+            document.getElementById('txt-warm-point').innerText = lang.warmPoint;
+            document.getElementById('txt-step2-title').innerText = lang.step2Title;
+            document.getElementById('txt-step3-title').innerText = lang.step3Title;
+            document.getElementById('btn-check').innerText = lang.btnCheck;
+
+            // Chart Labels
+            liveChart.data.datasets[0].label = lang.chartFixed;
+            liveChart.data.datasets[1].label = lang.chartLine;
+            liveChart.data.datasets[2].label = lang.chartWarm;
+            liveChart.options.scales.x.title.text = lang.chartX;
+            liveChart.options.scales.y.title.text = lang.chartY;
+            liveChart.update();
+
+            checkOverlap();
+            updateMathStepsHTML();
+        }
+
+        function resetExperiment() {
+            recordedData = { ice: null, boiling: null, warm: null };
+            liveChart.data.datasets.forEach(d => d.data = []);
+            liveChart.update();
+
+            document.getElementById('val-l0').innerText = '--';
+            document.getElementById('val-l100').innerText = '--';
+            document.getElementById('val-lt').innerText = '--';
+            document.getElementById('user-input').value = '';
+            document.getElementById('feedback').innerText = '';
+
+            thermometer.style.left = `${initialThermLeft}px`;
+            thermometer.style.top = `${initialThermTop}px`;
+            updateThermometerVisual(8.0);
+            statusText.innerText = i18n[currentLang].inAir;
+            lengthReadout.innerText = '-- cm';
+
+            updateMathStepsHTML();
+        }
+    </script>
+</body>
+</html>
